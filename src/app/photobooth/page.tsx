@@ -1,7 +1,11 @@
 
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Bricolage_Grotesque } from "next/font/google";
+
+const font = Bricolage_Grotesque({ subsets: ["latin"], display: "swap" });
 
 type Photo = {
     id: number;
@@ -284,11 +288,11 @@ export default function PhotoBoothPage() {
                 { x: 60, y: 904, width: 475, height: 351 },
                 { x: 60, y: 1290, width: 475, height: 352 },
             ],
-              strip2: [
-                 { x: 94, y: 60, width: 402, height: 379 },
-    { x: 94, y: 482, width: 402, height: 380 },
-    { x: 94, y: 903, width: 402, height: 379 },
-    { x: 94, y: 1323, width: 402, height: 380 },
+            strip2: [
+                { x: 94, y: 60, width: 402, height: 379 },
+                { x: 94, y: 482, width: 402, height: 380 },
+                { x: 94, y: 903, width: 402, height: 379 },
+                { x: 94, y: 1323, width: 402, height: 380 },
             ],
             strip3: [
                 { x: 72, y: 112, width: 447, height: 318 },
@@ -516,184 +520,239 @@ export default function PhotoBoothPage() {
     }
 
     return (
-        <main className="min-h-screen bg-[#f8f5f0] px-5 py-8 text-[#24211e]">
-            <div className="mx-auto max-w-6xl">
-                <a
-                    href="/"
-                    className="text-sm font-semibold text-[#716b64] hover:text-[#d97757]"
-                >
-                    ← Kembali ke Home
-                </a>
+        <main className={`${font.className} min-h-screen bg-[#F3F1FA] text-[#12143A]`}>
+            {/* Header */}
+            <header className="bg-[#D43626] text-white">
+                <div className="mx-auto max-w-6xl px-5 pb-16 pt-6 md:pb-20">
+                    <Link
+                        href="/"
+                        className="inline-flex items-center gap-2 text-sm font-semibold underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+                    >
+                        <svg
+                            viewBox="0 0 24 24"
+                            className="h-4 w-4"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                        >
+                            <path d="M15 5l-7 7 7 7" />
+                        </svg>
+                        Kembali ke beranda
+                    </Link>
 
-                <header className="my-8 text-center">
-                    <p className="text-sm font-semibold tracking-[0.25em] text-[#d97757]">
-                        YOUR MOMENTS, YOUR STORY
-                    </p>
-                    <h1 className="mt-3 text-4xl font-black md:text-5xl">
-                        Photo Booth
+                    <h1 className="mt-8 text-5xl font-extrabold leading-[0.95] tracking-tight md:text-7xl">
+                        Photo booth
                     </h1>
-                    <p className="mt-3 text-[#716b64]">
+                    <p className="mt-4 max-w-md text-lg leading-relaxed text-[#FFF4F0]">
                         Pilih frame, ambil foto, dan abadikan momenmu.
                     </p>
-                </header>
+                </div>
+            </header>
 
-                <div className="grid items-start gap-8 md:grid-cols-2">
-                    <section className="rounded-3xl border border-[#e5ddd3] bg-white p-5 shadow-sm">
-                        <h2 className="mb-4 text-lg font-bold">Pilih Template</h2>
-
-                        <div className="mb-6">
-                            <div className="mb-3 flex items-center justify-between">
-                                <h2 className="text-lg font-bold">Pilih Template</h2>
-                                <span className="text-xs text-[#716b64]">
-                                    {templates.length} template
+            <div className="mx-auto -mt-8 max-w-6xl px-5 pb-16">
+                <div className="grid items-start gap-8 lg:grid-cols-[1.05fr_0.95fr]">
+                    {/* ───────── Kolom kiri: pengaturan + kamera ───────── */}
+                    <section className="rounded-3xl border-2 border-[#12143A] bg-white p-5 md:p-6">
+                        {/* 1. Frame */}
+                        <div className="mb-8">
+                            <div className="mb-4 flex items-center justify-between gap-3">
+                                <StepHeading n={1}>Pilih frame</StepHeading>
+                                <span className="text-sm text-[#4A4D7A]">
+                                    {templates.length} pilihan
                                 </span>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                                 {templates.map((item) => (
                                     <button
                                         key={item.id}
                                         type="button"
+                                        aria-pressed={template === item.id}
                                         onClick={() => setTemplate(item.id)}
-                                        className={`rounded-2xl border-2 p-3 text-left transition ${template === item.id
-                                            ? "border-[#d97757] bg-[#fff7f2]"
-                                            : "border-[#e5ddd3] hover:border-[#d97757]"
+                                        className={`rounded-2xl border-2 p-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3BE0] motion-reduce:transition-none ${template === item.id
+                                            ? "border-[#12143A] bg-[#FFF3A6]"
+                                            : "border-[#DAD6F0] hover:border-[#12143A]"
                                             }`}
                                     >
                                         <img
                                             src={item.image}
                                             alt={item.name}
-                                            className="mb-3 h-28 w-full rounded-lg object-contain"
+                                            className="mb-3 h-28 w-full rounded-lg bg-[#F3F1FA] object-contain"
                                         />
 
-                                        <p className="font-semibold">{item.name}</p>
-                                        <p className="text-xs text-[#716b64]">
+                                        <p className="font-bold">{item.name}</p>
+                                        <p className="text-xs text-[#4A4D7A]">
                                             {item.description}
                                         </p>
                                     </button>
                                 ))}
                             </div>
                         </div>
-                        <div className="mb-6">
-                            <h2 className="mb-3 text-lg font-bold">Pilih Stiker</h2>
+
+                        {/* 2. Stiker */}
+                        <div className="mb-8">
+                            <div className="mb-4">
+                                <StepHeading n={2}>Pilih stiker</StepHeading>
+                            </div>
 
                             <div className="flex flex-wrap gap-2">
                                 {["✨", "❤️", "🌸", "⭐", "🎀", "🦋", "☁️", "なし"].map(
-                                    (item) => (
-                                        <button
-                                            key={item}
-                                            onClick={() => setSticker(item === "なし" ? "" : item)}
-                                            className={`rounded-xl border px-4 py-3 text-2xl transition ${sticker === (item === "なし" ? "" : item)
-                                                ? "border-[#d97757] bg-[#fff7f2]"
-                                                : "border-[#e5ddd3] hover:bg-[#f8f5f0]"
-                                                }`}
-                                            aria-label={item === "なし" ? "Tanpa stiker" : `Pilih stiker ${item}`}
-                                        >
-                                            {item === "なし" ? "✕" : item}
-                                        </button>
-                                    )
+                                    (item) => {
+                                        const value = item === "なし" ? "" : item;
+                                        return (
+                                            <button
+                                                key={item}
+                                                type="button"
+                                                aria-pressed={sticker === value}
+                                                onClick={() => setSticker(value)}
+                                                className={`flex h-12 w-12 items-center justify-center rounded-xl border-2 text-2xl transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3BE0] motion-reduce:transition-none ${sticker === value
+                                                    ? "border-[#12143A] bg-[#FFF3A6]"
+                                                    : "border-[#DAD6F0] hover:border-[#12143A]"
+                                                    }`}
+                                                aria-label={item === "なし" ? "Tanpa stiker" : `Pilih stiker ${item}`}
+                                            >
+                                                {item === "なし" ? "✕" : item}
+                                            </button>
+                                        );
+                                    }
                                 )}
                             </div>
                         </div>
 
-                        <div className="relative overflow-hidden rounded-2xl bg-[#24211e]">
-                            <video
-                                ref={videoRef}
-                                autoPlay
-                                muted
-                                playsInline
-                                className={`aspect-[4/3] w-full object-cover ${cameraReady ? "block scale-x-[-1]" : "hidden"
-                                    }`}
-                            />
+                        {/* 3. Kamera */}
+                        <div>
+                            <div className="mb-4">
+                                <StepHeading n={3}>Ambil foto</StepHeading>
+                            </div>
 
-                            {!cameraReady && (
-                                <div className="flex aspect-[4/3] flex-col items-center justify-center px-6 text-center text-white">
-                                    <span className="text-5xl">📷</span>
-                                    <p className="mt-4 font-semibold">
-                                        Kamera belum diaktifkan
-                                    </p>
-                                    <p className="mt-2 text-sm text-white/60">
-                                        Aktifkan kamera untuk mulai mengambil foto.
-                                    </p>
+                            <div className="rounded-2xl bg-[#12143A] p-3">
+                                <div className="mb-3 flex justify-between px-1" aria-hidden="true">
+                                    {Array.from({ length: 7 }).map((_, i) => (
+                                        <span
+                                            key={i}
+                                            className="h-2.5 w-2.5 rounded-full transition-all duration-150"
+                                            style={{
+                                                background: countdown !== null ? "#FFFFFF" : "#FFE45C",
+                                                boxShadow:
+                                                    countdown !== null
+                                                        ? "0 0 12px 3px rgba(255,255,255,.8)"
+                                                        : "none",
+                                            }}
+                                        />
+                                    ))}
                                 </div>
+
+                                <div className="relative overflow-hidden rounded-xl bg-black">
+                                    <video
+                                        ref={videoRef}
+                                        autoPlay
+                                        muted
+                                        playsInline
+                                        className={`aspect-[4/3] w-full object-cover ${cameraReady ? "block scale-x-[-1]" : "hidden"
+                                            }`}
+                                    />
+
+                                    {!cameraReady && (
+                                        <div className="flex aspect-[4/3] flex-col items-center justify-center px-6 text-center text-white">
+                                            <div
+                                                className="flex h-16 w-16 items-center justify-center rounded-full bg-black ring-4 ring-[#3B3F7A]"
+                                                aria-hidden="true"
+                                            >
+                                                <span className="h-6 w-6 rounded-full bg-[#2B3BE0]">
+                                                    <span className="ml-1 mt-1 block h-2 w-2 rounded-full bg-white/70" />
+                                                </span>
+                                            </div>
+                                            <p className="mt-5 font-bold">Kamera belum aktif</p>
+                                            <p className="mt-1 text-sm text-[#B9BBE0]">
+                                                Aktifkan kamera untuk mulai mengambil foto.
+                                            </p>
+                                        </div>
+                                    )}
+
+                                    {countdown !== null && (
+                                        <div
+                                            role="status"
+                                            className="absolute inset-0 flex items-center justify-center bg-[#12143A]/60"
+                                        >
+                                            <span className="text-9xl font-extrabold text-[#FFE45C]">
+                                                {countdown}
+                                            </span>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            {cameraError && (
+                                <p
+                                    role="alert"
+                                    className="mt-4 rounded-xl border-l-4 border-[#D43626] bg-[#FFE9E5] p-3 text-sm text-[#8F1F12]"
+                                >
+                                    {cameraError}
+                                </p>
                             )}
 
-                            {countdown !== null && (
-                                <div className="absolute inset-0 flex items-center justify-center bg-black/40">
-                                    <span className="text-8xl font-black text-white">
-                                        {countdown}
-                                    </span>
-                                </div>
-                            )}
-                        </div>
+                            <div className="mt-5 flex flex-wrap gap-3">
+                                {!cameraReady ? (
+                                    <button
+                                        onClick={startCamera}
+                                        className="flex-1 rounded-full bg-[#12143A] px-5 py-3 font-bold text-white transition hover:bg-[#2B3BE0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3BE0] motion-reduce:transition-none"
+                                    >
+                                        Aktifkan kamera
+                                    </button>
+                                ) : (
+                                    <button
+                                        onClick={takePhotos}
+                                        disabled={isTakingPhotos}
+                                        className="flex-1 rounded-full bg-[#D43626] px-5 py-3 font-bold text-white shadow-[4px_4px_0_#12143A] transition hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_#12143A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3BE0] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none motion-reduce:transition-none"
+                                    >
+                                        {isTakingPhotos ? "Sedang mengambil foto..." : "Mulai foto"}
+                                    </button>
+                                )}
 
-                        {cameraError && (
-                            <p
-                                role="alert"
-                                className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700"
-                            >
-                                {cameraError}
+                                {cameraReady && (
+                                    <button
+                                        onClick={() => {
+                                            streamRef.current?.getTracks().forEach((track) => track.stop());
+                                            streamRef.current = null;
+                                            setCameraReady(false);
+                                        }}
+                                        disabled={isTakingPhotos}
+                                        className="rounded-full border-2 border-[#12143A] px-5 py-3 font-bold transition hover:bg-[#12143A] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3BE0] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
+                                    >
+                                        Matikan kamera
+                                    </button>
+                                )}
+                            </div>
+
+                            <p className="mt-3 text-sm text-[#4A4D7A]">
+                                Pastikan pencahayaan cukup dan wajah terlihat jelas di kamera.
                             </p>
-                        )}
-
-                        <div className="mt-4 flex flex-wrap gap-3">
-                            {!cameraReady ? (
-                                <button
-                                    onClick={startCamera}
-                                    className="flex-1 rounded-full bg-[#24211e] px-5 py-3 font-semibold text-white transition hover:bg-[#d97757]"
-                                >
-                                    Aktifkan Kamera
-                                </button>
-                            ) : (
-                                <button
-                                    onClick={takePhotos}
-                                    disabled={isTakingPhotos}
-                                    className="flex-1 rounded-full bg-[#d97757] px-5 py-3 font-semibold text-white transition hover:bg-[#b85c3e] disabled:opacity-50"
-                                >
-                                    {isTakingPhotos ? "Sedang Mengambil Foto..." : "Mulai Foto"}
-                                </button>
-                            )}
-
-                            {cameraReady && (
-                                <button
-                                    onClick={() => {
-                                        streamRef.current?.getTracks().forEach((track) => track.stop());
-                                        streamRef.current = null;
-                                        setCameraReady(false);
-                                    }}
-                                    disabled={isTakingPhotos}
-                                    className="rounded-full border border-[#e5ddd3] px-5 py-3 font-semibold disabled:opacity-50"
-                                >
-                                    Matikan Kamera
-                                </button>
-                            )}
                         </div>
-
-                        <p className="mt-3 text-xs text-[#716b64]">
-                            Pastikan pencahayaan cukup dan wajah terlihat jelas di kamera.
-                        </p>
                     </section>
 
-                    <section className="rounded-3xl border border-[#e5ddd3] bg-white p-5 shadow-sm">
-                        <div className="mb-4 flex items-center justify-between">
-                            <h2 className="text-lg font-bold">Hasil Foto</h2>
-                            <span className="text-sm text-[#716b64]">
-                                {photos.length}/4 foto
+                    {/* ───────── Kolom kanan: hasil ───────── */}
+                    <section className="rounded-3xl border-2 border-[#12143A] bg-white p-5 md:p-6">
+                        <div className="mb-5 flex items-center justify-between gap-3">
+                            <h2 className="text-xl font-extrabold tracking-tight">Hasil foto</h2>
+                            <span className="rounded-full bg-[#F3F1FA] px-3 py-1 text-sm font-semibold">
+                                {photos.length} dari 4 foto
                             </span>
                         </div>
 
-                        <div
-                            className={`relative mx-auto max-w-sm rounded-xl p-4 ${template === "classic" ? "bg-white" : "bg-[#ffe8ef]"
-                                }`}
-                        >
-                            <div className="relative mx-auto w-full max-w-sm">
+                        <div className="rounded-2xl bg-[#F3F1FA] px-4 py-8">
+                            <div
+                                className={`relative mx-auto w-full max-w-[16rem] border-2 border-[#12143A] p-3 shadow-[8px_8px_0_#12143A] ${template === "classic" ? "bg-white" : "bg-[#ffe8ef]"
+                                    }`}
+                            >
                                 <div className="relative aspect-[591/1772] w-full overflow-hidden">
                                     {[1, 2, 3, 4].map((item) => {
                                         const photo = photos.find((p) => p.id === item);
 
                                         const slot = photoSlots[item - 1];
                                         return (
-
                                             <div
                                                 key={item}
                                                 className="absolute overflow-hidden"
@@ -722,13 +781,13 @@ export default function PhotoBoothPage() {
                                                         <button
                                                             onClick={() => retakePhoto(item)}
                                                             disabled={!cameraReady || isTakingPhotos}
-                                                            className="absolute bottom-2 right-2 rounded-full bg-black/70 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40"
+                                                            className="absolute bottom-1.5 right-1.5 z-20 rounded-full bg-[#12143A]/85 px-2.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-[#D43626] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white disabled:opacity-40 motion-reduce:transition-none"
                                                         >
-                                                            Ambil Ulang
+                                                            Ambil ulang
                                                         </button>
                                                     </>
                                                 ) : (
-                                                    <div className="flex h-full w-full items-center justify-center bg-[#f0e7de] text-sm text-[#a18e7b]">
+                                                    <div className="flex h-full w-full items-center justify-center bg-[#E9E6F7] text-sm font-semibold text-[#5A5D90]">
                                                         Foto {item}
                                                     </div>
                                                 )}
@@ -745,21 +804,24 @@ export default function PhotoBoothPage() {
                                         />
                                     )}
                                 </div>
+
+                                {sticker && (
+                                    <span className="pointer-events-none absolute right-4 top-4 z-10 text-4xl drop-shadow">
+                                        {sticker}
+                                    </span>
+                                )}
+
+                                <p
+                                    className={`mt-3 text-center text-[10px] font-bold ${template === "classic" ? "text-[#12143A]" : "text-[#a34f6c]"
+                                        }`}
+                                >
+                                    A LITTLE MOMENT, A BIG MEMORY
+                                </p>
                             </div>
-                            {sticker && (
-                                <span className="pointer-events-none absolute right-6 top-6 z-10 text-4xl drop-shadow">
-                                    {sticker}
-                                </span>
-                            )}
-                            <p
-                                className={`mt-4 text-center text-xs font-bold tracking-widest ${template === "classic" ? "text-[#24211e]" : "text-[#a34f6c]"
-                                    }`}
-                            >
-                                A LITTLE MOMENT, A BIG MEMORY
-                            </p>
                         </div>
-                        <div className="mt-5">
-                            <h3 className="mb-3 text-sm font-bold">Pilih Filter</h3>
+
+                        <div className="mt-6">
+                            <h3 className="mb-3 text-sm font-bold">Filter</h3>
 
                             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                                 {[
@@ -770,14 +832,16 @@ export default function PhotoBoothPage() {
                                 ].map((item) => (
                                     <button
                                         key={item.id}
+                                        type="button"
+                                        aria-pressed={filter === item.id}
                                         onClick={() =>
                                             setFilter(
                                                 item.id as "normal" | "grayscale" | "sepia" | "vintage"
                                             )
                                         }
-                                        className={`rounded-full border px-3 py-2 text-sm font-medium transition ${filter === item.id
-                                            ? "border-[#d97757] bg-[#fff7f2] text-[#d97757]"
-                                            : "border-[#e5ddd3] hover:bg-[#f8f5f0]"
+                                        className={`rounded-full border-2 px-3 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3BE0] motion-reduce:transition-none ${filter === item.id
+                                            ? "border-[#12143A] bg-[#12143A] text-white"
+                                            : "border-[#DAD6F0] hover:border-[#12143A]"
                                             }`}
                                     >
                                         {item.label}
@@ -785,25 +849,26 @@ export default function PhotoBoothPage() {
                                 ))}
                             </div>
                         </div>
-                        <div className="mt-5 grid grid-cols-2 gap-3">
+
+                        <div className="mt-6 grid grid-cols-2 gap-3">
                             <button
                                 onClick={resetSession}
                                 disabled={photos.length === 0 || isTakingPhotos}
-                                className="rounded-full border border-[#e5ddd3] px-4 py-3 text-sm font-semibold disabled:opacity-40"
+                                className="rounded-full border-2 border-[#12143A] px-4 py-3 text-sm font-bold transition hover:bg-[#12143A] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3BE0] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-[#12143A] motion-reduce:transition-none"
                             >
-                                Ulangi Foto
+                                Ulangi foto
                             </button>
 
                             <button
                                 onClick={downloadPhoto}
                                 disabled={photos.length !== 4}
-                                className="rounded-full bg-[#24211e] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#d97757] disabled:opacity-40"
+                                className="rounded-full border-2 border-[#12143A] bg-[#FFE45C] px-4 py-3 text-sm font-bold shadow-[4px_4px_0_#12143A] transition hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_#12143A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3BE0] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none disabled:hover:translate-x-0 disabled:hover:translate-y-0 motion-reduce:transition-none"
                             >
-                                Download Foto
+                                Download foto
                             </button>
                         </div>
 
-                        <p className="mt-3 text-center text-xs text-[#716b64]">
+                        <p className="mt-4 text-center text-sm text-[#4A4D7A]">
                             Foto diproses di browser dan tidak dikirim ke server.
                         </p>
                     </section>
@@ -812,5 +877,19 @@ export default function PhotoBoothPage() {
                 <canvas ref={canvasRef} className="hidden" />
             </div>
         </main>
+    );
+}
+
+function StepHeading({ n, children }: { n: number; children: ReactNode }) {
+    return (
+        <h2 className="flex items-center gap-3 text-xl font-extrabold tracking-tight">
+            <span
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#12143A] text-sm font-bold text-[#FFE45C]"
+                aria-hidden="true"
+            >
+                {n}
+            </span>
+            {children}
+        </h2>
     );
 }
