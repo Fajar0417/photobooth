@@ -183,7 +183,7 @@ export default function Home() {
           </div>
 
           <Link
-            href="/photobooth"
+            href="/mode"
             className="rounded-full bg-[#12143A] px-5 py-3 text-sm font-bold text-white transition hover:bg-white hover:text-[#12143A] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
           >
             Mulai foto
@@ -204,11 +204,12 @@ export default function Home() {
 
             <div className="mt-9 flex flex-wrap items-center gap-x-8 gap-y-4">
               <Link
-                href="/photobooth"
+                href="/mode"
                 className="rounded-full bg-[#FFE45C] px-8 py-4 text-lg font-bold text-[#12143A] shadow-[4px_4px_0_#12143A] transition hover:translate-x-[2px] hover:translate-y-[2px] hover:bg-white hover:shadow-[2px_2px_0_#12143A] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-reduce:transition-none"
               >
                 Masuk ke booth
               </Link>
+
               <Link
                 href="#cara-kerja"
                 className="font-semibold underline underline-offset-4 hover:text-[#FFE45C] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
@@ -234,11 +235,10 @@ export default function Home() {
                     aria-label={f.name}
                     aria-pressed={i === active}
                     onClick={() => setActive(i)}
-                    className={`h-10 w-10 rounded-full border border-black/25 transition focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-reduce:transition-none ${
-                      i === active
+                    className={`h-10 w-10 rounded-full border border-black/25 transition focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-reduce:transition-none ${i === active
                         ? "ring-2 ring-white ring-offset-2 ring-offset-[#D43626]"
                         : "hover:scale-110"
-                    }`}
+                      }`}
                     style={{ background: f.color }}
                   />
                 ))}
@@ -280,9 +280,8 @@ export default function Home() {
 
                 <div
                   aria-hidden="true"
-                  className={`pointer-events-none absolute inset-0 rounded-3xl bg-white transition-opacity ${
-                    flash ? "opacity-60 duration-75" : "opacity-0 duration-300"
-                  }`}
+                  className={`pointer-events-none absolute inset-0 rounded-3xl bg-white transition-opacity ${flash ? "opacity-60 duration-75" : "opacity-0 duration-300"
+                    }`}
                 />
               </div>
 
@@ -360,12 +359,12 @@ export default function Home() {
             </p>
           </div>
 
-          <Link
-            href="/photobooth"
+          {/* <Link
+            href="/mode"
             className="self-start rounded-full bg-[#FFE45C] px-8 py-4 text-lg font-bold text-[#12143A] transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white md:self-auto"
           >
             Masuk ke booth
-          </Link>
+          </Link> */}
         </div>
       </section>
 
