@@ -1,8 +1,12 @@
 
 import { NextResponse } from "next/server";
+import { connection } from "next/server";
 import { createRedisConnection } from "@/lib/redis-tcp";
 
 export async function GET() {
+  // Pastikan route hanya berjalan saat ada request.
+  await connection();
+
   const redis = createRedisConnection();
 
   redis.on("error", (error) => {
@@ -10,10 +14,8 @@ export async function GET() {
   });
 
   try {
-    // Buka koneksi secara eksplisit
     await redis.connect();
 
-    // Tes koneksi
     const result = await redis.ping();
 
     return NextResponse.json({
