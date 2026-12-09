@@ -58,6 +58,8 @@ export default function RoomPage() {
   } | null>(null);
 
   const pendingCandidatesRef = useRef<RTCIceCandidateInit[]>([]);
+  const pendingOfferRef =
+  useRef<RTCSessionDescriptionInit | null>(null);
   const isInitiatorRef = useRef(false);
   const isMakingOfferRef = useRef(false);
   const roomCodeRef = useRef("");
@@ -205,47 +207,60 @@ export default function RoomPage() {
     }
   }, [createPeer]);
 
-  const handleOffer = useCallback(
-    async (offer: RTCSessionDescriptionInit) => {
-      const stream = localStreamRef.current;
+ 
+const handleOffer = useCallback(
+  async (offer: RTCSessionDescriptionInit) => {
+    const stream = localStreamRef.current;
 
-      if (!stream) {
-        setMessage(
-          "Aktifkan kamera terlebih dahulu untuk menerima koneksi."
+    // Simpan offer jika kamera belum aktif.
+    if (!stream) {
+      pendingOfferRef.current = offer;
+
+      setMessage(
+        "Koneksi teman diterima. Aktifkan kamera untuk melanjutkan."
+      );
+
+      return;
+    }
+
+    const peer = createPeer();
+
+    try {
+      await peer.setRemoteDescription(
+        new RTCSessionDescription(offer)
+      );
+
+      const candidates = pendingCandidatesRef.current;
+      pendingCandidatesRef.current = [];
+
+      for (const candidate of candidates) {
+        await peer.addIceCandidate(
+          new RTCIceCandidate(candidate)
         );
-        return;
       }
 
-      const peer = createPeer();
+      const answer = await peer.createAnswer();
+      await peer.setLocalDescription(answer);
 
-      try {
-        await peer.setRemoteDescription(
-          new RTCSessionDescription(offer)
-        );
+      socketRef.current?.emit(
+        "webrtc-answer",
+        peer.localDescription
+      );
+    } catch (error) {
+      console.error("Handle offer error:", error);
+      setMessage("Gagal menerima koneksi teman.");
+    }
+  },
+  [createPeer]
+);
+useEffect(() => {
+  if (!localStream || !pendingOfferRef.current) return;
 
-        const candidates = pendingCandidatesRef.current;
-        pendingCandidatesRef.current = [];
+  const offer = pendingOfferRef.current;
+  pendingOfferRef.current = null;
 
-        for (const candidate of candidates) {
-          await peer.addIceCandidate(
-            new RTCIceCandidate(candidate)
-          );
-        }
-
-        const answer = await peer.createAnswer();
-        await peer.setLocalDescription(answer);
-
-        socketRef.current?.emit(
-          "webrtc-answer",
-          peer.localDescription
-        );
-      } catch (error) {
-        console.error("Handle offer error:", error);
-        setMessage("Gagal menerima koneksi teman.");
-      }
-    },
-    [createPeer]
-  );
+  handleOffer(offer);
+}, [localStream, handleOffer]);
 
   const handleAnswer = useCallback(
     async (answer: RTCSessionDescriptionInit) => {
