@@ -35,6 +35,7 @@ export default function RoomPage() {
   const [loading, setLoading] = useState(false);
   const [roomStatus, setRoomStatus] = useState<RoomStatus>("idle");
 
+
   const [localStream, setLocalStream] =
     useState<MediaStream | null>(null);
 
@@ -44,6 +45,11 @@ export default function RoomPage() {
   const [cameraEnabled, setCameraEnabled] = useState(true);
   const [micEnabled, setMicEnabled] = useState(true);
   const [mediaLoading, setMediaLoading] = useState(false);
+  const [countdown, setCountdown] = useState<number | null>(null);
+  const [capturedPhoto, setCapturedPhoto] = useState<string | null>(null);
+  const [remoteCapturedPhoto, setRemoteCapturedPhoto] = useState<string | null>(null);
+  const [combinedPhoto, setCombinedPhoto] = useState<string | null>(null);
+  const [isCapturing, setIsCapturing] = useState(false);
 
   const socketRef = useRef<Socket | null>(null);
   const peerRef = useRef<RTCPeerConnection | null>(null);
@@ -51,6 +57,7 @@ export default function RoomPage() {
 
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
   const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
+  const captureCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const pendingActionRef = useRef<{
     type: "create" | "join";
@@ -59,7 +66,7 @@ export default function RoomPage() {
 
   const pendingCandidatesRef = useRef<RTCIceCandidateInit[]>([]);
   const pendingOfferRef =
-  useRef<RTCSessionDescriptionInit | null>(null);
+    useRef<RTCSessionDescriptionInit | null>(null);
   const isInitiatorRef = useRef(false);
   const isMakingOfferRef = useRef(false);
   const roomCodeRef = useRef("");
@@ -207,60 +214,60 @@ export default function RoomPage() {
     }
   }, [createPeer]);
 
- 
-const handleOffer = useCallback(
-  async (offer: RTCSessionDescriptionInit) => {
-    const stream = localStreamRef.current;
 
-    // Simpan offer jika kamera belum aktif.
-    if (!stream) {
-      pendingOfferRef.current = offer;
+  const handleOffer = useCallback(
+    async (offer: RTCSessionDescriptionInit) => {
+      const stream = localStreamRef.current;
 
-      setMessage(
-        "Koneksi teman diterima. Aktifkan kamera untuk melanjutkan."
-      );
+      // Simpan offer jika kamera belum aktif.
+      if (!stream) {
+        pendingOfferRef.current = offer;
 
-      return;
-    }
-
-    const peer = createPeer();
-
-    try {
-      await peer.setRemoteDescription(
-        new RTCSessionDescription(offer)
-      );
-
-      const candidates = pendingCandidatesRef.current;
-      pendingCandidatesRef.current = [];
-
-      for (const candidate of candidates) {
-        await peer.addIceCandidate(
-          new RTCIceCandidate(candidate)
+        setMessage(
+          "Koneksi teman diterima. Aktifkan kamera untuk melanjutkan."
         );
+
+        return;
       }
 
-      const answer = await peer.createAnswer();
-      await peer.setLocalDescription(answer);
+      const peer = createPeer();
 
-      socketRef.current?.emit(
-        "webrtc-answer",
-        peer.localDescription
-      );
-    } catch (error) {
-      console.error("Handle offer error:", error);
-      setMessage("Gagal menerima koneksi teman.");
-    }
-  },
-  [createPeer]
-);
-useEffect(() => {
-  if (!localStream || !pendingOfferRef.current) return;
+      try {
+        await peer.setRemoteDescription(
+          new RTCSessionDescription(offer)
+        );
 
-  const offer = pendingOfferRef.current;
-  pendingOfferRef.current = null;
+        const candidates = pendingCandidatesRef.current;
+        pendingCandidatesRef.current = [];
 
-  handleOffer(offer);
-}, [localStream, handleOffer]);
+        for (const candidate of candidates) {
+          await peer.addIceCandidate(
+            new RTCIceCandidate(candidate)
+          );
+        }
+
+        const answer = await peer.createAnswer();
+        await peer.setLocalDescription(answer);
+
+        socketRef.current?.emit(
+          "webrtc-answer",
+          peer.localDescription
+        );
+      } catch (error) {
+        console.error("Handle offer error:", error);
+        setMessage("Gagal menerima koneksi teman.");
+      }
+    },
+    [createPeer]
+  );
+  useEffect(() => {
+    if (!localStream || !pendingOfferRef.current) return;
+
+    const offer = pendingOfferRef.current;
+    pendingOfferRef.current = null;
+
+    handleOffer(offer);
+  }, [localStream, handleOffer]);
 
   const handleAnswer = useCallback(
     async (answer: RTCSessionDescriptionInit) => {
@@ -379,6 +386,36 @@ useEffect(() => {
 
     socket.on("webrtc-ice-candidate", async (candidate) => {
       await handleCandidate(candidate);
+    });
+
+    // PHOTO BOOTH COUNTDOWN
+    socket.on("start-countdown", ({ duration }: { duration: number }) => {
+
+      setIsCapturing(true);
+      setCountdown(duration);
+
+      let remaining = duration;
+
+      const interval = window.setInterval(() => {
+        remaining -= 1;
+
+        if (remaining > 0) {
+          setCountdown(remaining);
+        } else {
+          window.clearInterval(interval);
+          setCountdown(null);
+          captureLocalPhoto();
+        }
+      }, 1000);
+    });
+    // MENERIMA FOTO DARI TEMAN
+    socket.on("photo-captured", (photo: string) => {
+      setRemoteCapturedPhoto(photo);
+      setMessage("Foto teman berhasil diterima! 📸");
+    });
+    socket.on("peer-left", () => {
+      closePeer();
+      setMessage("Temanmu telah meninggalkan room.");
     });
 
     socket.on("peer-left", () => {
@@ -505,6 +542,160 @@ useEffect(() => {
     setMicEnabled(track.enabled);
   };
 
+  // ================================
+  // PHOTO BOOTH CAPTURE
+  // ================================
+
+  const startPhotoCapture = () => {
+    if (!socketRef.current?.connected) {
+      setMessage("Koneksi server belum tersedia.");
+      return;
+    }
+
+    if (roomStatus !== "connected") {
+      setMessage("Tunggu sampai teman terhubung terlebih dahulu.");
+      return;
+    }
+
+    if (!localStreamRef.current || !remoteStream) {
+      setMessage("Kamera kedua pengguna harus aktif.");
+      return;
+    }
+
+    if (isCapturing) return;
+
+    setIsCapturing(true);
+
+    socketRef.current.emit("start-photo-capture");
+  };
+
+  const captureLocalPhoto = () => {
+    const video = localVideoRef.current;
+    const canvas = captureCanvasRef.current;
+
+    if (!video || !canvas || video.readyState < 2) {
+      setMessage("Kamera belum siap mengambil foto.");
+      setIsCapturing(false);
+      return;
+    }
+
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+
+    const context = canvas.getContext("2d");
+
+    if (!context) {
+      setIsCapturing(false);
+      return;
+    }
+
+    // Efek mirror agar sesuai tampilan kamera selfie
+    context.translate(canvas.width, 0);
+    context.scale(-1, 1);
+
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    const photo = canvas.toDataURL("image/jpeg", 0.65);
+
+    // Simpan foto sendiri
+    setCapturedPhoto(photo);
+
+    // Kirim foto ke teman melalui Railway
+    socketRef.current?.emit("photo-captured", photo);
+
+    setIsCapturing(false);
+    setMessage("Foto berhasil diambil dan dikirim!");
+  };
+
+  // ================================
+  // COMBINE PHOTO STRIP
+  // ================================
+
+  const combinePhotos = () => {
+    if (!capturedPhoto || !remoteCapturedPhoto) {
+      setMessage("Menunggu foto dari kedua pengguna.");
+      return;
+    }
+
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+
+    if (!context) return;
+
+    const photoWidth = 600;
+    const photoHeight = 450;
+    const padding = 30;
+    const gap = 20;
+    const headerHeight = 100;
+    const footerHeight = 80;
+
+    canvas.width = photoWidth + padding * 2;
+    canvas.height =
+      headerHeight +
+      photoHeight * 2 +
+      gap +
+      padding * 2 +
+      footerHeight;
+
+    // Background
+    context.fillStyle = "#F3F1FA";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Header
+    context.fillStyle = "#12143A";
+    context.font = "bold 38px Arial";
+    context.textAlign = "center";
+    context.fillText("PHOTO BOOTH", canvas.width / 2, 65);
+
+    const drawPhoto = (
+      imageData: string,
+      y: number,
+    ): Promise<void> => {
+      return new Promise((resolve, reject) => {
+        const image = new Image();
+
+        image.onload = () => {
+          context.drawImage(
+            image,
+            padding,
+            y,
+            photoWidth,
+            photoHeight,
+          );
+          resolve();
+        };
+
+        image.onerror = reject;
+        image.src = imageData;
+      });
+    };
+
+    const createStrip = async () => {
+      try {
+        await drawPhoto(capturedPhoto, headerHeight);
+        await drawPhoto(
+          remoteCapturedPhoto,
+          headerHeight + photoHeight + gap,
+        );
+
+        context.fillStyle = "#12143A";
+        context.font = "bold 22px Arial";
+        context.fillText(
+          "TOGETHER FOREVER ♥",
+          canvas.width / 2,
+          canvas.height - 35,
+        );
+
+        setCombinedPhoto(canvas.toDataURL("image/jpeg", 0.92));
+        setMessage("Foto bersama berhasil digabung!");
+      } catch {
+        setMessage("Gagal menggabungkan foto.");
+      }
+    };
+
+    void createStrip();
+  };
+
   const leaveRoom = () => {
     socketRef.current?.emit("leave-room");
     closePeer();
@@ -593,6 +784,7 @@ useEffect(() => {
           </div>
         ) : (
           <div className="space-y-6">
+          <canvas ref={captureCanvasRef} className="hidden" />
             <div className="rounded-3xl border-2 border-[#12143A] bg-white p-6 shadow-[6px_6px_0_#12143A]">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -656,6 +848,89 @@ useEffect(() => {
                 <p className="text-xs text-white/60">Kamera remote</p>
               </div>
             </div>
+            {countdown !== null && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70">
+                <div className="text-center text-white">
+                  <p className="text-xl font-bold">BERSIAP!</p>
+                  <p className="mt-3 text-8xl font-extrabold">
+                    {countdown}
+                  </p>
+                </div>
+              </div>
+            )}
+            {capturedPhoto && (
+              <div className="rounded-3xl border-2 border-[#12143A] bg-white p-6 shadow-sm">
+                <h2 className="text-2xl font-extrabold text-center">
+                  Hasil Foto Bersama 📸
+                </h2>
+
+                <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
+                  {/* Foto sendiri */}
+                  <div className="text-center">
+                    <h3 className="mb-3 font-bold">Foto Kamu</h3>
+                    <img
+                      src={capturedPhoto}
+                      alt="Foto kamu"
+                      className="mx-auto w-full rounded-xl"
+                    />
+                  </div>
+
+                  {/* Foto teman */}
+                  <div className="text-center">
+                    <h3 className="mb-3 font-bold">Foto Teman</h3>
+
+                    {remoteCapturedPhoto ? (
+                      <img
+                        src={remoteCapturedPhoto}
+                        alt="Foto teman"
+                        className="mx-auto w-full rounded-xl"
+                      />
+                    ) : (
+                      <div className="flex min-h-64 items-center justify-center rounded-xl bg-gray-100 text-gray-500">
+                        Menunggu foto teman...
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="mt-6 flex flex-col items-center gap-4">
+
+                  {/* Tombol gabungkan foto */}
+                  <button
+                    type="button"
+                    onClick={combinePhotos}
+                    disabled={!remoteCapturedPhoto}
+                    className="rounded-full bg-[#D43626] px-6 py-3 font-bold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    ✨ Generate Photo Strip
+                  </button>
+
+                  {/* Hasil foto gabungan */}
+                  {combinedPhoto && (
+                    <div className="w-full text-center">
+                      <h3 className="mb-4 text-xl font-extrabold">
+                        Photo Strip Kamu ❤️
+                      </h3>
+
+                      <img
+                        src={combinedPhoto}
+                        alt="Hasil gabungan foto photobooth"
+                        className="mx-auto w-full max-w-md rounded-xl shadow-lg"
+                      />
+
+                     <a
+  href={combinedPhoto}
+  download="virtual-photo-strip.jpg"
+  className="mt-5 inline-block rounded-full bg-[#12143A] px-7 py-3 font-bold text-white transition hover:opacity-90"
+>
+  📥 Download Photo Strip
+</a>
+                    </div>
+                  )}
+
+                </div>
+              </div>
+            )}
 
             <div className="flex flex-wrap justify-center gap-3 rounded-3xl bg-white p-5 shadow-sm">
               <button
@@ -683,6 +958,20 @@ useEffect(() => {
                 className="rounded-full bg-[#12143A] px-5 py-3 font-bold text-white disabled:opacity-50"
               >
                 {micEnabled ? "Mute Mic" : "Unmute Mic"}
+              </button>
+
+              <button
+                type="button"
+                onClick={startPhotoCapture}
+                disabled={
+                  isCapturing ||
+                  roomStatus !== "connected" ||
+                  !localStream ||
+                  !remoteStream
+                }
+                className="rounded-full bg-[#D43626] px-5 py-3 font-bold text-white disabled:opacity-50"
+              >
+                {isCapturing ? "Mengambil Foto..." : "📸 Take Photo"}
               </button>
 
               <button

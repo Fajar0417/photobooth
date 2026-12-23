@@ -219,6 +219,31 @@ async function joinRoom(socket, rawCode) {
 // WEBRTC SIGNALING
 // ================================
 
+// ================================
+// PHOTO BOOTH CAPTURE
+// ================================
+
+async function startPhotoCapture(socket) {
+  const code = socketRooms.get(socket.id);
+
+  if (!code) return;
+
+  const count = await redis.scard(roomKey(code));
+
+  if (count !== 2) {
+    socket.emit("room-error", {
+      message: "Capture membutuhkan dua pengguna.",
+    });
+    return;
+  }
+
+  // Kirim sinyal ke kedua pengguna
+  io.to(code).emit("start-countdown", {
+    duration: 3,
+    startedAt: Date.now(),
+  });
+}
+
 async function relayToPeer(socket, event, payload) {
   const code = socketRooms.get(socket.id);
 
@@ -276,6 +301,26 @@ io.on("connection", (socket) => {
     relayToPeer(socket, "webrtc-ice-candidate", candidate)
       .catch((error) => console.error("ICE error:", error.message));
   });
+  // ================================
+// PHOTO BOOTH PHOTO RELAY
+// ================================
+
+socket.on("photo-captured", (photo) => {
+  if (typeof photo !== "string") return;
+
+  // Batasi ukuran data foto agar server tidak menerima payload berlebihan.
+  if (photo.length > 800_000) {
+    socket.emit("room-error", {
+      message: "Ukuran foto terlalu besar. Coba ambil ulang.",
+    });
+    return;
+  }
+
+  relayToPeer(socket, "photo-captured", photo)
+    .catch((error) => {
+      console.error("Photo relay error:", error.message);
+    });
+});
 
   socket.on("leave-room", () => {
     leaveRoom(socket).catch(console.error);
@@ -286,6 +331,11 @@ io.on("connection", (socket) => {
 
     console.log(`Pengguna terputus: ${socket.id}`);
   });
+  socket.on("start-photo-capture", () => {
+  startPhotoCapture(socket).catch((error) => {
+    console.error("Photo capture error:", error.message);
+  });
+});
 });
 
 // ================================
