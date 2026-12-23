@@ -164,15 +164,28 @@ export default function RoomPage() {
         setMessage("Kamera dan audio teman berhasil terhubung!");
       }
 
-      if (
-        peer.connectionState === "failed" ||
-        peer.connectionState === "disconnected"
-      ) {
-        setMessage(
-          "Koneksi media terganggu. Coba periksa jaringan kedua pengguna."
-        );
-      }
+    if (peer.connectionState === "disconnected") {
+  setMessage("Koneksi sedang mencoba pulih...");
+}
+
+if (peer.connectionState === "failed") {
+  setMessage("Koneksi media gagal. Silakan coba sambungkan ulang.");
+}
     };
+    peer.oniceconnectionstatechange = () => {
+  console.log(
+    "ICE connection state:",
+    peer.iceConnectionState
+  );
+};
+
+peer.onsignalingstatechange = () => {
+  console.log(
+    "Signaling state:",
+    peer.signalingState
+  );
+};
+
 
     const stream = localStreamRef.current;
 
@@ -579,8 +592,16 @@ export default function RoomPage() {
       return;
     }
 
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
+    // Batasi lebar foto maksimal 720 pixel
+const maxWidth = 720;
+
+const scale = Math.min(
+  1,
+  maxWidth / video.videoWidth
+);
+
+canvas.width = Math.round(video.videoWidth * scale);
+canvas.height = Math.round(video.videoHeight * scale);
 
     const context = canvas.getContext("2d");
 
@@ -595,7 +616,7 @@ export default function RoomPage() {
 
     context.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-    const photo = canvas.toDataURL("image/jpeg", 0.65);
+    const photo = canvas.toDataURL("image/jpeg", 0.6);
 
     // Simpan foto sendiri
     setCapturedPhoto(photo);
